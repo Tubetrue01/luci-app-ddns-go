@@ -1,4 +1,6 @@
 /*   Copyright (C) 2022-2026 sirpdboy herboy2008@gmail.com*/
+// noinspection JSAnnotator
+
 'use strict';
 'require view';
 'require fs';
@@ -72,46 +74,37 @@ function checkUpdateStatus() {
 function extractPortNumber(portValue) {
     if (!portValue) return '9876';
     if (portValue.includes(':')) {
-        var parts = portValue.split(':');
+        const parts = portValue.split(':');
         return parts[parts.length - 1];
     }
     return portValue;
 }
 
 function renderStatus(isRunning, listen_port, noweb, version) {
-    var statusText = isRunning ? _('RUNNING') : _('NOT RUNNING');
-    var color = isRunning ? 'green' : 'red';
-    var icon = isRunning ? '✓' : '✗';
-    var versionText = version ? `v${version}` : '';
-    
-    var html = String.format(
-        '<em><span style="color:%s">%s <strong>%s %s - %s</strong></span></em>',
-        color, icon, _('DDNS-Go'), versionText, statusText
+    const statusText = isRunning ? _('RUNNING') : _('NOT RUNNING');
+    const color = isRunning ? 'green' : 'red';
+
+    return String.format(
+        '<em><span style="color:%s"><strong>%s %s</strong></span></em>',
+        color, _('DDNS-Go'), statusText
     );
-    
-    if (isRunning) {
-        html += String.format('&#160;<a class="btn cbi-button" href="http://%s:%s" target="_blank">%s</a>', 
-             window.location.hostname, listen_port, _('Open Web Interface'));
-    }
-    
-    return html;
 }
 
 function renderUpdateStatus(updateInfo) {
     if (!updateInfo || !updateInfo.status) {
         return '<span style="color:orange"> ⚠ ' + _('Update status unknown') + '</span>';
     }
-    
-    var status = updateInfo.status;
-    var message = updateInfo.message || '';
-    
+
+    const status = updateInfo.status;
+    let message = updateInfo.message || '';
+
     for (let [en, zh] of Object.entries(updateMessageMap)) {
         if (message.includes(en)) {
             message = message.replace(en, zh);
             break;
         }
     }
-    
+
     switch(status) {
         case 'updated':
             return String.format('<span style="color:green">✓ %s</span>', message);
@@ -133,7 +126,7 @@ return view.extend({
             uci.load('ddns-go')
         ]);
     },
-    
+
     handleResetPassword: async function () {
         try {
             ui.showModal(_('Resetting Password'), [
@@ -142,14 +135,15 @@ return view.extend({
             const result = await fs.exec('/usr/bin/ddns-go', ['-resetPassword', 'admin12345', '-c', '/etc/ddns-go/ddns-go-config.yaml']);
             const configFile = '/etc/ddns-go/ddns-go-config.yaml';
             const readResult = await fs.read(configFile);
+
             if (readResult && readResult.trim() !== '') {
                 let configContent = readResult;
                 configContent = configContent.replace(/(username:\s*).*/g, '$1admin');
-                
+
                 if (!configContent.includes('user:')) {
                     configContent += '\nuser:\n    username: admin\n    password: $2a$10$G1xO1cVUYtSpPYwV/Jk3l.u7PxLUxo03wntWG6VA9BxAftNWfZEhK';
                 }
-                
+
                 await fs.write(configFile, configContent);
             }
 
@@ -195,41 +189,41 @@ return view.extend({
                     ])
                 ]);
             }
-            
+
         } catch (error) {
             ui.hideModal();
             alert(_('ERROR:') + '\n' + _('Reset username/password failed:') + '\n' + error.message);
         }
     },
- 
-    handleRestartService: async function() {
-    try {
-        // const enabledValue = document.querySelector('input[name="cfg001c48.enabled"]')?.checked ? '1' : '0';
-	const enabledValue = document.querySelectorAll('input[id="widget.cbid.ddns-go.config.enabled"]')?.checked ? '1' : '0';
 
-        await uci.set('ddns-go', 'config', 'enabled', enabledValue);
-        await uci.save('ddns-go');
-        await uci.apply();
-        
-        await fs.exec('/etc/init.d/ddns-go', ['stop']);
-        await new Promise(resolve => setTimeout(resolve, 1000));
-        
-        if (enabledValue === '1') {
-            await fs.exec('/etc/init.d/ddns-go', ['start']);
+    handleRestartService: async function() {
+        try {
+            // const enabledValue = document.querySelector('input[name="cfg001c48.enabled"]')?.checked ? '1' : '0';
+            const enabledValue = document.querySelectorAll('input[id="widget.cbid.ddns-go.config.enabled"]')?.checked ? '1' : '0';
+
+            await uci.set('ddns-go', 'config', 'enabled', enabledValue);
+            await uci.save('ddns-go');
+            await uci.apply();
+
+            await fs.exec('/etc/init.d/ddns-go', ['stop']);
+            await new Promise(resolve => setTimeout(resolve, 1000));
+
+            if (enabledValue === '1') {
+                await fs.exec('/etc/init.d/ddns-go', ['start']);
+            }
+
+            alert(_('SUCCESS:') + '\n' + _('DDNS-Go service restarted successfully'));
+            if (window.statusPoll) {
+                window.statusPoll();
+            }
+        } catch (error) {
+            alert(_('ERROR:') + '\n' + _('Failed to restart service:') + '\n' + error.message);
         }
-        
-        alert(_('SUCCESS:') + '\n' + _('DDNS-Go service restarted successfully'));
-        if (window.statusPoll) {
-            window.statusPoll();
-        }
-    } catch (error) {
-        alert(_('ERROR:') + '\n' + _('Failed to restart service:') + '\n' + error.message);
-    }
     },
 
     handleUpdate: async function () {
         try {
-            var updateView = document.getElementById('update_status');
+            const updateView = document.getElementById('update_status');
             if (updateView) {
                 updateView.innerHTML = '<span class="spinning"></span> ' + _('Updating, please wait...');
             }
@@ -242,13 +236,13 @@ return view.extend({
                 if (window.statusPoll) {
                     window.statusPoll();
                 }
-                
+
                 setTimeout(() => {
-                    var updateView = document.getElementById('update_status');
+                    const updateView = document.getElementById('update_status');
                     if (updateView) {
                         getVersionInfo().then(function(versionInfo) {
-                            var version = versionInfo.version || '';
-                            updateView.innerHTML = String.format('<span style="color:green">✓ %s v%s</span>', 
+                            const version = versionInfo.version || '';
+                            updateView.innerHTML = String.format('<span style="color:green">✓ %s v%s</span>',
                                 _('Current Version'), version);
                         });
                     }
@@ -257,54 +251,59 @@ return view.extend({
 
         } catch (error) {
             console.error('Update failed:', error);
-            var updateView = document.getElementById('update_status');
+            const updateView = document.getElementById('update_status');
             if (updateView) {
                 updateView.innerHTML = '<span style="color:red">✗ ' + _('Update failed') + '</span>';
 
                 setTimeout(() => {
                     getVersionInfo().then(function(versionInfo) {
-                        var version = versionInfo.version || '';
-                        updateView.innerHTML = String.format('<span>%s v%s</span>', 
+                        const version = versionInfo.version || '';
+                        updateView.innerHTML = String.format('<span>%s v%s</span>',
                             _('Current Version'), version);
                     });
                 }, 5000);
             }
         }
     },
-    
+
+    openWebInterface: async function (listen_port) {
+        const url = 'http://' + window.location.hostname + ':' + listen_port;
+        window.open(url, '_blank');
+    },
+
     render: function(data) {
-        var m, s, o;
-        
-        var portValue = uci.get('ddns-go', 'config', 'port') || '[::]:9876';
-        var listen_port = extractPortNumber(portValue);
-        var noweb = uci.get('ddns-go', 'config', 'noweb') || '0';
+        let m, s, o;
+
+        const portValue = uci.get('ddns-go', 'config', 'port') || '[::]:9876';
+        const listen_port = extractPortNumber(portValue);
+        const noweb = uci.get('ddns-go', 'config', 'noweb') || '0';
 
         m = new form.Map('ddns-go', _('DDNS-GO'),
             _('DDNS-GO automatically obtains your public IPv4 or IPv6 address and resolves it to the corresponding domain name service.'));
 
         s = m.section(form.TypedSection);
         s.anonymous = true;
-   
+
         s.render = function() {
-            var statusView = E('p', { id: 'control_status' }, 
+            const statusView = E('p', { id: 'control_status' },
                 '<span class="spinning"></span> ' + _('Checking status...'));
-            
+
             window.statusPoll = function() {
                 return Promise.all([
                     checkProcess(),
                     getVersionInfo()
                 ]).then(function(results) {
-                    var [processInfo, versionInfo] = results;
-                    var version = versionInfo.version || '';
+                    const [processInfo, versionInfo] = results;
+                    const version = versionInfo.version || '';
                     statusView.innerHTML = renderStatus(processInfo.running, listen_port, noweb, version);
                 }).catch(function(err) {
                     console.error('Status check failed:', err);
                     statusView.innerHTML = '<span style="color:orange">⚠ ' + _('Status check error') + '</span>';
                 });
             };
-            
+
             poll.add(window.statusPoll, 5);
-            
+
             return E('div', { class: 'cbi-section', id: 'status_bar' }, [
                 statusView
             ]);
@@ -319,12 +318,17 @@ return view.extend({
         o = s.option(form.Value, 'port', _('Listen port'));
         o.default = '9876';
         o.rmempty = false;
-        o.datatype = 'string'; 
+        o.datatype = 'string';
         o.description = _('Port number (1-65535)');
+
+        o = s.option(form.Button, '_web_panel', _('Web Interface'));
+        o.inputtitle = _('Open Web Interface');
+        o.inputstyle = 'apply';
+        o.onclick = L.bind(this.openWebInterface, this, listen_port);
 
         o = s.option(form.Value, 'time', _('Update interval (seconds)'));
         o.default = '300';
-        o.datatype = 'range(60,86400)'; 
+        o.datatype = 'range(60,86400)';
         o.description = _('Update interval in seconds (60-86400)');
 
         o = s.option(form.Value, 'ctimes', _('Provider comparison interval'));
@@ -344,7 +348,7 @@ return view.extend({
         o.value('1.1.1.1', _('CloudFlare DNS 1.1.1.1'));
         o.value('8.8.8.8', _('Google DNS 8.8.8.8'));
         o.value('8.8.4.4', _('Google DNS 8.8.4.4'));
-        o.datatype = 'ipaddr'; 
+        o.datatype = 'ipaddr';
 
         o = s.option(form.Flag, 'noweb', _('Do not start web services'));
         o.default = '0';
@@ -352,7 +356,7 @@ return view.extend({
 
         o = s.option(form.Value, 'delay', _('Delayed Start (seconds)'));
         o.default = '60';
-    
+
         o = s.option(form.Button, '_newpassword', _('Reset account password'));
         o.inputtitle = _('Reset');
         o.inputstyle = 'apply';
@@ -365,24 +369,24 @@ return view.extend({
 
         o = s.option(form.DummyValue, '_update_status', _('Current Version'));
         o.rawhtml = true;
-        
-        var currentVersion = '';
-	
+
+        let currentVersion = '';
+
         getVersionInfo().then(function(versionInfo) {
             currentVersion = versionInfo.version || '';
-            var updateView = document.getElementById('update_status');
+            const updateView = document.getElementById('update_status');
             if (updateView) {
                 updateView.innerHTML = String.format('<span>v%s</span>', currentVersion);
             }
         });
-        
+
         o.cfgvalue = function() {
-            return E('div', { style: 'margin: 5px 0;' }, [
-                E('span', { id: 'update_status' }, 
+            return E('div', {}, [
+                E('span', { id: 'update_status' },
                     currentVersion ? String.format('v%s', currentVersion) : _('Loading...'))
             ]);
         };
-        
+
         return m.render();
     }
 });
